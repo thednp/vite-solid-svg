@@ -1,0 +1,98 @@
+# vite-solid-svg — LLM summary
+
+> Vite plugin that transforms `*.svg?solid` imports into SolidJS components. Fast SVG parsing via `@thednp/domparser`, codegen to `createElement()` + `solid-js/web` `Dynamic`. ESM only.
+
+- Package: `vite-solid-svg` (current: `0.1.0`)
+- Repo: https://github.com/thednp/vite-solid-svg
+- License: MIT
+- Runtime deps: `solid-js`, `@thednp/domparser`, `@rollup/pluginutils`
+- Peer: `vite ^5 || ^6 || ^7 || ^8`, `solid-js ^1.9.5`
+- Entry: `src/index.mjs` (default export `vitePluginSvgSolid`), types: `src/types.d.ts`
+
+## Install
+
+```bash
+pnpm add -D vite-solid-svg
+# npm install -D vite-solid-svg
+```
+
+## Quick start
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import solid from "vite-plugin-solid";
+import solidSVG from "vite-solid-svg";
+
+export default defineConfig({
+  plugins: [solid(), solidSVG()],
+});
+```
+
+```ts
+// src/vite-env.d.ts
+/// <reference types="vite/client" />
+/// <reference types="vite-solid-svg" />
+```
+
+```tsx
+import Icon from "./icon.svg?solid";
+
+const App = () => (
+  <div>
+    <Icon class="my-icon" width={24} height={24} style={{ fill: "currentColor" }} />
+  </div>
+);
+```
+
+## API
+
+```ts
+import solidSVG from "vite-solid-svg";
+
+solidSVG({
+  include?: string | RegExp | (string | RegExp)[]; // default ["**/*.svg?solid"]
+  exclude?: string | RegExp | (string | RegExp)[];
+  oxcOptions?: OxcOptions;            // Vite 8+, passed to transformWithOxc
+  esbuildOptions?: EsbuildTransformOptions; // deprecated, Vite ≤7, passed to transformWithEsbuild
+})
+```
+
+- Plugin: `{ name: "solid-svg", enforce: "pre" }`. `load(id)` handles filtered IDs, strips `?query/#hash`, resolves against `viteConfig.publicDir` when applicable, and returns `{ code, map }` with sourcemap.
+- Vite 8+ uses `transformWithOxc({ lang: "js", sourcemap: true, ...oxcOptions })`; Vite ≤7 (detected in `buildStart` via `this.meta.viteVersion`) uses `transformWithEsbuild({ loader: "js", sourcemap: true, ...esbuildOptions })`.
+- `config()` aliases `@createElement` → `src/createElement.mjs`.
+- Generated module shape:
+
+```js
+import { createElement } from "@createElement";
+import { mergeProps } from "solid-js/web";
+
+export default function SVGComponent(props = {}) {
+  return createElement("svg", mergeProps({ viewBox: "...", ... }, props), /* children */);
+}
+```
+
+- Root SVG attributes become defaults; **user props win** via `mergeProps(defaults, props)` (fix for issue #2). Child elements use plain `{...attrs}`.
+- `*.svg?solid` typing (`src/global.d.ts`): `Component<ComponentProps<"svg"> & { width?, height? }>`.
+
+## Helpers (shipped, covered by tests)
+
+- `htmlToSolid(input: string): { code: string; attributes: Record<...> }` — SVG string → `createElement(...)` code string. Empty/invalid input → `{ code: "", attributes: {} }`; non-string throws `TypeError("input must be a string")`.
+- `DomToSolid(node, depth?)` — DOM node → code string.
+- `htmlToDOM(input)` — string → parsed root via `@thednp/domparser`.
+- `createElement(tag, props, ...children)` (`src/createElement.mjs`) — merges `children` into props, renders via `Dynamic({ component: tag, ...props })`.
+
+## Notes / caveats
+
+- Query suffix required: `import Icon from "./x.svg?solid"`. Custom `include` filters need matching `declare module` updates.
+- Keep `viewBox` + `xmlns` in SVG source for correct rendering.
+- SVGs in `public/` (or custom `publicDir`) are resolved.
+- ESM only (`"type": "module"`).
+
+## Links
+
+- README: full options + usage
+- CHANGELOG.md: version history (Keep a Changelog)
+- AGENTS.md: contributor/agent workflow (pnpm test, lint, tsc)
+- Issues: https://github.com/thednp/vite-solid-svg/issues (notably #2 — props precedence)
+- Related: https://github.com/thednp/vite-react-svg, https://github.com/thednp/domparser

@@ -1,6 +1,6 @@
 {
   "name": "vite-solid-svg",
-  "version": "0.0.8",
+  "version": "0.1.0",
   "description": "Vite plugin to transform SVGs into SolidJS components",
   "author": "thednp",
   "license": "MIT",
@@ -35,12 +35,14 @@
     "src/global.d.ts",
     "src/types.d.ts",
     "README.md",
+    "AGENTS.md",
+    "llms.txt",
     "LICENSE"
   ],
   "scripts": {
     "dev": "vite serve demo --config vite.config.ts",
-    "test": "vitest --config vitest.config.ts",
-    "test-ui": "vitest --config vitest.config.ts --ui=true",
+    "test": "vitest --run",
+    "test:watch": "vitest",
     "prepublishOnly": "pnpm update --latest && pnpm lint && pnpm format",
     "format": "deno fmt src/*.mjs src/*.ts demo/*.tsx demo/*.tsx",
     "lint": "pnpm lint:ts",
@@ -50,22 +52,20 @@
   },
   "dependencies": {
     "@rollup/pluginutils": "^5.4.0",
-    "@thednp/domparser": "^0.1.9",
-    "solid-js": "^1.9.14"
+    "@thednp/domparser": "^0.2.0",
+    "solid-js": "^1.9.15"
   },
   "peerDependencies": {
     "solid-js": "^1.9.5",
     "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
-    "@vitest/browser": "^4.1.10",
-    "@vitest/coverage-istanbul": "^4.1.10",
-    "@vitest/ui": "^4.1.10",
+    "@types/node": "^26.5.1",
+    "@vitest/coverage-istanbul": "^5.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.1.5",
-    "vite-plugin-solid": "^2.11.13",
-    "vitest": "^4.1.10"
+    "vite": "^8.3.0",
+    "vite-plugin-solid": "^2.11.14",
+    "vitest": "^5.0.1"
   },
-  "packageManager": "pnpm@11.15.1"
+  "packageManager": "pnpm@12.4.2"
 }

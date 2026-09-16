@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@thednp/domparser@0.2.0'
