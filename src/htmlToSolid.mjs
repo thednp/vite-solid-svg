@@ -8,19 +8,19 @@ import { Parser } from "@thednp/domparser/parser";
 /** @typedef {typeof import("./types").htmlToSolid} htmlToSolid */
 
 /**
- * Returns a quoted string if the key is a valid identifier,
- * otherwise returns the original key.
+ * Returns the key as-is if it is a valid identifier,
+ * otherwise returns it enclosed in quotes.
  * @type {typeof import('./types').quoteText}
  */
 export const quoteText = (key) =>
-  /^[a-zA-Z_][a-zA-Z_0-9]+$/.test(key) ? key : `"${key}"`;
+  /^[a-zA-Z_$][a-zA-Z_$0-9]*$/.test(key) ? key : `"${key}"`;
 
 /**
- * Returns the Solid value enclosed in quotes or brackets depending on the value.
+ * Returns the Solid value as a quoted string literal.
  * @param {string | number} val
  */
 export const solidValue = (val) => {
-  return `"${val}"`;
+  return JSON.stringify(val);
 };
 
 /**
@@ -70,7 +70,12 @@ const DomToSolid = (input, depth = 0) => {
     output += childrenHTML;
   }
   if (nodeValue) {
-    output += `\`${nodeValue}\``;
+    // Escape template literal special chars so the generated code is valid
+    const text = nodeValue
+      .replace(/\\/g, "\\\\")
+      .replace(/`/g, "\\`")
+      .replace(/\$\{/g, "\\${");
+    output += `\`${text}\``;
   }
   // Adjust newline for closing bracket
   output += isText

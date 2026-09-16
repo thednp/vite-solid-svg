@@ -13,13 +13,15 @@ export { mergeProps };
  * @returns {JSXElement}
  */
 export function createElement(tagName, props, ...children) {
-  const finalProps = mergeProps(
-    props || {},
-    // Only add children if they exist to avoid unnecessary empty arrays
-    children.length > 0
-      ? { children: children.length === 1 ? children[0] : children }
-      : {},
+  // Single mergeProps call: one reactive proxy per element instead of two
+  return Dynamic(
+    mergeProps(
+      { component: tagName },
+      props || {},
+      // Only add children if they exist to avoid unnecessary empty arrays
+      children.length > 0
+        ? { children: children.length === 1 ? children[0] : children }
+        : {},
+    ),
   );
-
-  return Dynamic(mergeProps({ component: tagName }, finalProps));
 }

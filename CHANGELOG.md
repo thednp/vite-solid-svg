@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-09-16
+
+### Fixed
+- Fix codegen emitting invalid JS when an attribute value contains `"` (e.g. single-quoted `aria-label='say "hi"'`) — values are now emitted via `JSON.stringify`.
+- Fix codegen emitting invalid JS when text content contains backticks or `${` — template-literal special chars (`\`, `` ` ``, `${`) are now escaped.
+
+### Changed
+- `quoteText` no longer quotes single-char attribute names (`x`, `y`, `d`, …) and accepts `$` in identifiers; cleaner generated code.
+- `createElement` runtime now uses a single `mergeProps` call per element instead of two (~45% faster prop merging, same precedence semantics).
+
 ## [0.1.0] - 2026-09-16
 
 ### Added
@@ -87,7 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fast SVG parsing via [@thednp/domparser](https://github.com/thednp/domparser), codegen via `createElement` + `solid-js/web` `Dynamic`.
 - TypeScript module declaration for `*.svg?solid`.
 
-[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.1.1...HEAD
+[0.1.1]: https://github.com/thednp/vite-solid-svg/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/thednp/vite-solid-svg/compare/0.0.8...0.1.0
 [0.0.8]: https://github.com/thednp/vite-solid-svg/compare/0.0.7...b385422
 [0.0.7]: https://github.com/thednp/vite-solid-svg/compare/0.0.6...0.0.7

@@ -132,6 +132,38 @@ describe("vite-solid-svg", () => {
     expect(code.attributes).toEqual({});
   });
 
+  it("should not quote single-char attribute names", () => {
+    const { code } = htmlToSolid(
+      '<svg viewBox="0 0 10 10"><text x="10" y="6">hi</text><path d="M0 0"/></svg>',
+    );
+    expect(code).toContain('x: "10"');
+    expect(code).toContain('y: "6"');
+    expect(code).toContain('d: "M0 0"');
+    expect(code).not.toContain('"x"');
+  });
+
+  it("should escape attribute values so generated code stays valid", () => {
+    const { code } = htmlToSolid(
+      `<svg viewBox="0 0 10 10" aria-label='say "hi"'></svg>`,
+    );
+    expect(code).toContain('\\"hi\\"');
+    expect(
+      () =>
+        new Function("createElement", "mergeProps", "props", `return (${code})`),
+    ).not.toThrow();
+  });
+
+  it("should escape text content so generated code stays valid", () => {
+    const { code } = htmlToSolid(
+      '<svg viewBox="0 0 10 10"><text>`tick` ${evil} a\\b</text></svg>',
+    );
+    expect(code).toContain("\\`tick\\` \\${evil} a\\\\b");
+    expect(
+      () =>
+        new Function("createElement", "mergeProps", "props", `return (${code})`),
+    ).not.toThrow();
+  });
+
   it("should handle invalid markup", () => {
     expect(htmlToSolid()).toEqual({ code: "", attributes: {} });
 
@@ -153,6 +185,19 @@ describe("vite-solid-svg", () => {
       createElement("span", {}, "This is a span text"),
     );
     console.log(mk);
+  });
+
+  it("createElement merges component, props and children in one pass", () => {
+    type T = { t: string };
+    const noKids = createElement("path", { d: "M0 0" }) as unknown as T;
+    expect(noKids.t).toContain('<path d="M0 0">');
+
+    const oneKid = createElement("text", {}, "hi") as unknown as T;
+    expect(oneKid.t).toContain("hi");
+
+    const twoKids = createElement("g", { fill: "none" }, "a", "b") as unknown as T;
+    expect(twoKids.t).toContain("ab");
+    expect(twoKids.t).toContain('fill="none"');
   });
 
   it("should accept plugin options", () => {

@@ -2,7 +2,7 @@
 
 > Vite plugin that transforms `*.svg?solid` imports into SolidJS components. Fast SVG parsing via `@thednp/domparser`, codegen to `createElement()` + `solid-js/web` `Dynamic`. ESM only.
 
-- Package: `vite-solid-svg` (current: `0.1.0`)
+- Package: `vite-solid-svg` (current: `0.1.1`)
 - Repo: https://github.com/thednp/vite-solid-svg
 - License: MIT
 - Runtime deps: `solid-js`, `@thednp/domparser`, `@rollup/pluginutils`
