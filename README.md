@@ -19,7 +19,7 @@ Why this one? It's 3x faster than any SVGO powered plugin. Check the [React](htt
 
 ## Requirements
 
-- `solid-js` `^2.0.4` and `@solidjs/web` `^2.0.4`
+- `solid-js` `^2.0.x` and `@solidjs/web` `^2.0.x`
 - A Solid 2 build toolchain, e.g. [`@solidjs/vite-plugin`](https://www.npmjs.com/package/@solidjs/vite-plugin)
 - `jsxImportSource` set to `"@solidjs/web"` in your `tsconfig.json`
 
@@ -34,15 +34,11 @@ pnpm add -D vite-solid-svg
 ```
 
 ```bash
-yarn add -D vite-solid-svg
+bun add -D vite-solid-svg
 ```
 
 ```bash
-deno add npm:vite-solid-svg
-```
-
-```bash
-bun install vite-solid-svg
+vp add -D vite-solid-svg
 ```
 
 ## Usage
