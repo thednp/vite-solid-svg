@@ -1,5 +1,5 @@
 {
-   // https://janessagarrow.com/blog/typescript-and-esbuild/
+  // https://janessagarrow.com/blog/typescript-and-esbuild/
   "compilerOptions": {
     "lib": ["DOM", "ESNext", "DOM.Iterable"],
     "module": "ESNext",
@@ -24,11 +24,8 @@
     "noEmit": true,
     "checkJs": true,
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web"
   },
-  "include": [
-    "./src/index.test.ts",
-    "./src/types.d.ts",
-  ],
-  "exclude": ["node_modules", "experiments", "coverage"],
+  "include": ["./src/index.test.ts", "./src/types.d.ts"],
+  "exclude": ["node_modules", "experiments", "coverage"]
 }

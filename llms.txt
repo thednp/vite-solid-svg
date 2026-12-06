@@ -1,13 +1,14 @@
 # vite-solid-svg — LLM summary
 
-> Vite plugin that transforms `*.svg?solid` imports into SolidJS components. Fast SVG parsing via `@thednp/domparser`, codegen to `createElement()` + `solid-js/web` `Dynamic`. ESM only.
+> Vite plugin that transforms `*.svg?solid` imports into Solid 2 components. Fast SVG parsing via `@thednp/domparser`, codegen to `createElement()` calls rendered through `@solidjs/web`'s `dynamic` factory. ESM only.
 
-- Package: `vite-solid-svg` (current: `0.1.1`)
+- Package: `vite-solid-svg`
 - Repo: https://github.com/thednp/vite-solid-svg
 - License: MIT
-- Runtime deps: `solid-js`, `@thednp/domparser`, `@rollup/pluginutils`
-- Peer: `vite ^5 || ^6 || ^7 || ^8`, `solid-js ^1.9.5`
+- Runtime deps: `solid-js`, `@solidjs/web`, `@thednp/domparser`, `@rollup/pluginutils`
+- Peer: `vite ^5 || ^6 || ^7 || ^8`, `solid-js ^2.0.4`, `@solidjs/web ^2.0.4`
 - Entry: `src/index.mjs` (default export `vitePluginSvgSolid`), types: `src/types.d.ts`
+- Requires a Solid 2 toolchain consumer-side (`@solidjs/vite-plugin`, `jsxImportSource: "@solidjs/web"`)
 
 ## Install
 
@@ -21,7 +22,7 @@ pnpm add -D vite-solid-svg
 ```ts
 // vite.config.ts
 import { defineConfig } from "vite";
-import solid from "vite-plugin-solid";
+import solid from "@solidjs/vite-plugin";
 import solidSVG from "vite-solid-svg";
 
 export default defineConfig({
@@ -65,22 +66,29 @@ solidSVG({
 
 ```js
 import { createElement } from "@createElement";
-import { mergeProps } from "solid-js/web";
+import { merge } from "solid-js";
 
 export default function SVGComponent(props = {}) {
-  return createElement("svg", mergeProps({ viewBox: "...", ... }, props), /* children */);
+  return createElement("svg", merge({ viewBox: "...", ... }, props), /* children */);
 }
 ```
 
-- Root SVG attributes become defaults; **user props win** via `mergeProps(defaults, props)` (fix for issue #2). Child elements use plain `{...attrs}`.
-- `*.svg?solid` typing (`src/global.d.ts`): `Component<ComponentProps<"svg"> & { width?, height? }>`.
+- Root SVG attributes become defaults; **user props win** via `merge(defaults, props)` (fix for issue #2). Child elements use plain `{...attrs}`.
+- `*.svg?solid` typing (`src/global.d.ts`): `Component<ComponentProps<"svg"> & { width?, height? }>` where `ComponentProps` comes from `@solidjs/web`.
 
 ## Helpers (shipped, covered by tests)
 
 - `htmlToSolid(input: string): { code: string; attributes: Record<...> }` — SVG string → `createElement(...)` code string. Empty/invalid input → `{ code: "", attributes: {} }`; non-string throws `TypeError("input must be a string")`.
 - `DomToSolid(node, depth?)` — DOM node → code string.
 - `htmlToDOM(input)` — string → parsed root via `@thednp/domparser`.
-- `createElement(tag, props, ...children)` (`src/createElement.mjs`) — merges `children` into props, renders via `Dynamic({ component: tag, ...props })`.
+- `createElement(tag, props, ...children)` (`src/createElement.mjs`) — memoized `dynamic(tag, { static: true })` + `createComponent`, single `merge()` of props and children.
+
+## Solid 2 notes
+
+- `solid-js/web` no longer exists; the web runtime is `@solidjs/web`.
+- `mergeProps` → `merge` (exported from `solid-js`); `splitProps` → `omit`.
+- `<Dynamic component={...}>` → `dynamic(source)` factory; `<Dynamic>` still exists but is deprecated.
+- Dev toolchain: Vite+ (`vp fmt`, `vp lint`, `vp check`, `vp test`, `vp dev`); no Deno tooling.
 
 ## Notes / caveats
 
@@ -93,6 +101,6 @@ export default function SVGComponent(props = {}) {
 
 - README: full options + usage
 - CHANGELOG.md: version history (Keep a Changelog)
-- AGENTS.md: contributor/agent workflow (pnpm test, lint, tsc)
+- AGENTS.md: contributor/agent workflow (`vp check`, `vp test`)
 - Issues: https://github.com/thednp/vite-solid-svg/issues (notably #2 — props precedence)
-- Related: https://github.com/thednp/vite-react-svg, https://github.com/thednp/domparser
+- Related: https://github.com/thednp/vite-react-svg, https://github.com/thednp/domparser, https://github.com/thednp/tinymce-solid

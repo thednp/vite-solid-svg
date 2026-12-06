@@ -1,7 +1,4 @@
-import { render } from "solid-js/web";
+import { render } from "@solidjs/web";
 import App from "./App.tsx";
 
-render(
-  () => <App />,
-  document.getElementById("root")!,
-);
+render(() => <App />, document.getElementById("root")!);

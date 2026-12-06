@@ -12,8 +12,7 @@ import { Parser } from "@thednp/domparser/parser";
  * otherwise returns it enclosed in quotes.
  * @type {typeof import('./types').quoteText}
  */
-export const quoteText = (key) =>
-  /^[a-zA-Z_$][a-zA-Z_$0-9]*$/.test(key) ? key : `"${key}"`;
+export const quoteText = (key) => (/^[a-zA-Z_$][a-zA-Z_$0-9]*$/.test(key) ? key : `"${key}"`);
 
 /**
  * Returns the Solid value as a quoted string literal.
@@ -44,45 +43,41 @@ const DomToSolid = (input, depth = 0) => {
   const firstChildIsText = children?.[0]?.nodeName === "#text";
   const attributeEntries = Object.entries(attributes || {});
   const spaces = "  ".repeat(depth); // Calculate spaces based on depth
-  let output = isText ? "" : (spaces + `createElement("${tagName}", `);
+  let output = isText ? "" : spaces + `createElement("${tagName}", `;
 
   const attrs = attributeEntries.length
-    ? attributeEntries.map(([key, value]) =>
-      `${quoteText(key)}: ${solidValue(value)}`
-    ).join(", ")
+    ? attributeEntries.map(([key, value]) => `${quoteText(key)}: ${solidValue(value)}`).join(", ")
     : "";
-  output += !isText
-    ? depth === 0 ? `mergeProps({${attrs}}, props)` : `{${attrs}}`
-    : "";
+  output += !isText ? (depth === 0 ? `merge({${attrs}}, props)` : `{${attrs}}`) : "";
 
   output += !isText && children?.length ? "," : "";
 
   if (children?.length) {
     const childrenHTML = children
       // Increase depth for children
-      .map((child) =>
-        (firstChildIsText
-          ? (attributeEntries.length ? " " : "")
-          // @ts-expect-error - this is mjs file, cannot enforce type
-          : ("\n" + "  ".repeat(depth + 1))) + DomToSolid(child, depth + 1)
+      .map(
+        (child) =>
+          (firstChildIsText
+            ? attributeEntries.length
+              ? " "
+              : ""
+            : // @ts-expect-error - this is mjs file, cannot enforce type
+              "\n" + "  ".repeat(depth + 1)) + DomToSolid(child, depth + 1),
       )
       .join(",");
     output += childrenHTML;
   }
   if (nodeValue) {
     // Escape template literal special chars so the generated code is valid
-    const text = nodeValue
-      .replace(/\\/g, "\\\\")
-      .replace(/`/g, "\\`")
-      .replace(/\$\{/g, "\\${");
+    const text = nodeValue.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
     output += `\`${text}\``;
   }
   // Adjust newline for closing bracket
   output += isText
     ? ""
-    : (children?.length && !firstChildIsText
-      ? ("\n" + "  ".repeat(depth + 1) + ")")
-      : ")");
+    : children?.length && !firstChildIsText
+      ? "\n" + "  ".repeat(depth + 1) + ")"
+      : ")";
 
   return output;
 };
@@ -96,7 +91,7 @@ export const htmlToSolid = (input) => {
   const doc = htmlToDOM(input);
   if (!doc?.children.length) return { code: "", attributes: {} };
   const { tagName, nodeName, attributes, children } = doc.children[0];
-  // @ts-expect-error - this is mjs file, cannot enforce type
+  // @ts-expect-error - this is mjs file, cannot cast type
   const code = DomToSolid({ tagName, nodeName, attributes, children });
 
   return { code, attributes };

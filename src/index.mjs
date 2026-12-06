@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { createFilter } from "@rollup/pluginutils";
+import { createFilter } from "vite";
 import { htmlToSolid } from "./htmlToSolid.mjs";
 
 import { fileURLToPath } from "node:url";
@@ -29,7 +29,7 @@ function transformSvgToSolid(svgCode) {
   // Wrap the converted code in a component
   const componentCode = `
  import { createElement } from "@createElement";
- import { mergeProps } from "solid-js/web";
+ import { merge } from "solid-js";
 
 
 export default function SVGComponent(props = {}) {
@@ -42,12 +42,7 @@ export default function SVGComponent(props = {}) {
 
 /** @type {VitePluginSolidSVG} */
 export default function vitePluginSvgSolid(options = {}) {
-  const {
-    esbuildOptions,
-    oxcOptions,
-    include = ["**/*.svg?solid"],
-    exclude,
-  } = options;
+  const { oxcOptions, include = ["**/*.svg?solid"], exclude } = options;
   const filter = createFilter(include, exclude);
   const postfixRE = /[?#].*$/s;
   /** @type {ResolvedConfig} */
@@ -96,7 +91,7 @@ export default function vitePluginSvgSolid(options = {}) {
         const transformer = isOxc ? "transformWithOxc" : "transformWithEsbuild";
         const langProp = isOxc ? "lang" : "loader";
         // const mapProp = isOxc ? "source_map" : "sourcemap";
-        const options = (isOxc ? oxcOptions : esbuildOptions) || {};
+        const options = oxcOptions || {};
 
         // Transform the component code using esbuild/oxc
         const result = await vite[transformer](componentCode, id, {
@@ -108,11 +103,9 @@ export default function vitePluginSvgSolid(options = {}) {
         return {
           code: result.code,
           map: result.map
-            ? (
-              typeof result.map === "string"
-                ? JSON.parse(result.map)
-                : result.map
-            )
+            ? typeof result.map === "string"
+              ? JSON.parse(result.map)
+              : result.map
             : /* istanbul ignore next @preserve */ null,
         };
       }

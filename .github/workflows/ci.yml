@@ -5,21 +5,29 @@ on:
     branches:
       - master
     paths:
-      - index.mjs
-      - createElement.mjs
-      - htmlToSolid.mjs
-      - index.test.ts
+      - src/**
+      - tests/**
+      - demo/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
+      - vite.config.ts
+      - vitest.config.ts
       - .github/workflows/ci.yml
   pull_request:
     branches:
       - master
     paths:
-      - createElement.mjs
-      - htmlToSolid.mjs
-      - index.mjs
-      - index.test.ts
+      - src/**
+      - tests/**
+      - demo/**
       - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
+      - vite.config.ts
+      - vitest.config.ts
       - .github/workflows/ci.yml
 
 jobs:
@@ -33,33 +41,19 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: PNPM setup
-        uses: pnpm/action-setup@v3
-
-      - name: Deno Setup
-        uses: denoland/setup-deno@v2
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.21.2
         with:
-          deno-version: v2.x
+          node-version: "26"
+          cache: true
 
-      - name: Node Setup
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Make sure to format
-        run: pnpm format
-
-      - name: Typecheck & ESLint
-        run: pnpm lint
+      - name: Check formatting, lint, and types
+        run: vp check
 
       - name: Run Unit Tests
-        run: pnpm test
+        run: vp test
 
       - name: Upload coverage report to coveralls.io...
         uses: coverallsapp/github-action@master
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}          
+          github-token: ${{ secrets.GITHUB_TOKEN }}

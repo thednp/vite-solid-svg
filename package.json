@@ -1,32 +1,22 @@
 {
   "name": "vite-solid-svg",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Vite plugin to transform SVGs into SolidJS components",
-  "author": "thednp",
-  "license": "MIT",
-  "homepage": "https://github.com/thednp/vite-solid-svg#readme",
   "keywords": [
-    "vite",
     "plugin",
+    "solid-js",
     "svg",
-    "solid-js"
+    "vite"
   ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/thednp/vite-solid-svg"
-  },
+  "homepage": "https://github.com/thednp/vite-solid-svg#readme",
   "bugs": {
     "url": "https://github.com/thednp/vite-solid-svg/issues"
   },
-  "main": "src/index.mjs",
-  "module": "src/index.mjs",
-  "types": "src/types.d.ts",
-  "type": "module",
-  "exports": {
-    ".": {
-      "import": "./src/index.mjs",
-      "types": "./src/types.d.ts"
-    }
+  "license": "MIT",
+  "author": "thednp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thednp/vite-solid-svg"
   },
   "files": [
     "src/index.mjs",
@@ -39,33 +29,44 @@
     "llms.txt",
     "LICENSE"
   ],
+  "type": "module",
+  "main": "src/index.mjs",
+  "module": "src/index.mjs",
+  "types": "src/types.d.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.mjs",
+      "types": "./src/types.d.ts"
+    }
+  },
   "scripts": {
-    "dev": "vite serve demo --config vite.config.ts",
-    "test": "vitest --run",
-    "test:watch": "vitest",
-    "prepublishOnly": "pnpm update --latest && pnpm lint && pnpm format",
-    "format": "deno fmt src/*.mjs src/*.ts demo/*.tsx demo/*.tsx",
-    "lint": "pnpm lint:ts",
-    "lint:ts": "deno lint src/*.mjs",
-    "fix:ts": "deno lint src/*.mjs --fix",
-    "check:ts": "tsc -noEmit"
+    "dev": "vp dev",
+    "test": "vp test",
+    "test:watch": "vp test watch",
+    "prepublishOnly": "vp up --latest && vp check --fix && vpr test",
+    "format": "vp fmt",
+    "lint": "vpr lint:types && vpr lint:code",
+    "lint:code": "vp lint",
+    "lint:types": "tsc --noEmit && tsc --noEmit -p demo/tsconfig.json",
+    "fix:ts": "vp lint --fix",
+    "prepare": "vp config"
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.4.0",
-    "@thednp/domparser": "^0.2.0",
-    "solid-js": "^1.9.15"
-  },
-  "peerDependencies": {
-    "solid-js": "^1.9.5",
-    "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
+    "@solidjs/web": "^2.0.5",
+    "@thednp/domparser": "^0.2.1",
+    "solid-js": "^2.0.5",
+    "vite": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^26.5.1",
-    "@vitest/coverage-istanbul": "^5.0.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-istanbul": "catalog:",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0",
-    "vite-plugin-solid": "^2.11.14",
-    "vitest": "^5.0.1"
+    "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@12.4.2"
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4",
+    "vite": "^8.0.0"
+  }
 }

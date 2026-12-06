@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import vm from "node:vm";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { VitePluginSvgSolidOptions } from "../src/types";
 import { mockPlugin7Context, mockPlugin8Context } from "./fixtures/mock.ts";
 
@@ -12,27 +13,24 @@ import { createElement } from "../src/createElement.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-type Load = (
-  id: string,
-  ops?: { ssr: boolean },
-) => Promise<({ code: string; map: null } | null)>;
+type Load = (id: string, ops?: { ssr: boolean }) => Promise<{ code: string; map: null } | null>;
 
-vi.mock('vite', async () => {
-  const actual = await vi.importActual('vite');
+vi.mock("vite", async () => {
+  const actual = await vi.importActual("vite");
   return {
     ...actual,
     // Mock any Vite exports if necessary
     transformWithOxc: vi.fn().mockImplementation((code) =>
       Promise.resolve({
-        code,  // return the same code that was passed
-        map: `[{"file": "./file.ts"}]`
-      })
+        code, // return the same code that was passed
+        map: `[{"file": "./file.ts"}]`,
+      }),
     ),
     transformWithEsbuild: vi.fn().mockImplementation((code) =>
       Promise.resolve({
-        code,  // return the same code that was passed
-        map: [{ "file": "./file.ts" }]
-      })
+        code, // return the same code that was passed
+        map: [{ file: "./file.ts" }],
+      }),
     ),
   };
 });
@@ -63,7 +61,7 @@ describe("vite-solid-svg", () => {
     expect(result?.code).toContain("import { createElement } from");
 
     // Check if the transformed code includes Solid imports
-    expect(result?.code).toContain("import { mergeProps } from");
+    expect(result?.code).toContain("import { merge } from");
 
     // Check if the transformed code creates a component
     expect(result?.code).toContain("export default function SVGComponent");
@@ -91,11 +89,10 @@ describe("vite-solid-svg", () => {
     expect(result?.code).toContain("import { createElement } from");
 
     // Check if the transformed code includes Solid imports
-    expect(result?.code).toContain("import { mergeProps } from");
+    expect(result?.code).toContain("import { merge } from");
 
     // Check if the transformed code creates a component
     expect(result?.code).toContain("export default function SVGComponent");
-
 
     // Check if the component handles props
     expect(result?.code).toContain("props = {}");
@@ -143,25 +140,15 @@ describe("vite-solid-svg", () => {
   });
 
   it("should escape attribute values so generated code stays valid", () => {
-    const { code } = htmlToSolid(
-      `<svg viewBox="0 0 10 10" aria-label='say "hi"'></svg>`,
-    );
+    const { code } = htmlToSolid(`<svg viewBox="0 0 10 10" aria-label='say "hi"'></svg>`);
     expect(code).toContain('\\"hi\\"');
-    expect(
-      () =>
-        new Function("createElement", "mergeProps", "props", `return (${code})`),
-    ).not.toThrow();
+    expect(() => new vm.Script(code)).not.toThrow();
   });
 
   it("should escape text content so generated code stays valid", () => {
-    const { code } = htmlToSolid(
-      '<svg viewBox="0 0 10 10"><text>`tick` ${evil} a\\b</text></svg>',
-    );
+    const { code } = htmlToSolid('<svg viewBox="0 0 10 10"><text>`tick` ${evil} a\\b</text></svg>');
     expect(code).toContain("\\`tick\\` \\${evil} a\\\\b");
-    expect(
-      () =>
-        new Function("createElement", "mergeProps", "props", `return (${code})`),
-    ).not.toThrow();
+    expect(() => new vm.Script(code)).not.toThrow();
   });
 
   it("should handle invalid markup", () => {
