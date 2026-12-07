@@ -1,9 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import vm from "node:vm";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import type { VitePluginSvgSolidOptions } from "../src/types";
-import { mockPlugin7Context, mockPlugin8Context } from "./fixtures/mock.ts";
 
 // import plugin
 import svgSolid from "../src/index.mjs";
@@ -14,26 +13,6 @@ import { createElement } from "../src/createElement.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 type Load = (id: string, ops?: { ssr: boolean }) => Promise<{ code: string; map: null } | null>;
-
-vi.mock("vite", async () => {
-  const actual = await vi.importActual("vite");
-  return {
-    ...actual,
-    // Mock any Vite exports if necessary
-    transformWithOxc: vi.fn().mockImplementation((code) =>
-      Promise.resolve({
-        code, // return the same code that was passed
-        map: `[{"file": "./file.ts"}]`,
-      }),
-    ),
-    transformWithEsbuild: vi.fn().mockImplementation((code) =>
-      Promise.resolve({
-        code, // return the same code that was passed
-        map: [{ file: "./file.ts" }],
-      }),
-    ),
-  };
-});
 
 describe("vite-solid-svg", () => {
   it("should be a function", () => {
@@ -47,10 +26,9 @@ describe("vite-solid-svg", () => {
     expect(typeof plugin.load).toBe("function");
   });
 
-  it("should transform svg files with ?solid query with vite 8", async () => {
+  it("should transform svg files with ?solid query with vite", async () => {
     const plugin = svgSolid();
-    // @ts-expect-error - this is testing
-    plugin?.buildStart?.call(mockPlugin8Context);
+
     const svgPath = resolve(__dirname, "./fixtures/solid.svg");
     const result = await (plugin.load as Load)(svgPath + "?solid");
 
@@ -64,35 +42,7 @@ describe("vite-solid-svg", () => {
     expect(result?.code).toContain("import { merge } from");
 
     // Check if the transformed code creates a component
-    expect(result?.code).toContain("export default function SVGComponent");
-
-    // Check if the component handles props
-    expect(result?.code).toContain("props = {}");
-
-    // Check if SVG content is included
-    expect(result?.code).toContain("viewBox");
-
-    // Check map is generated
-    expect(result?.map).not.toBe(null);
-  });
-
-  it("should transform svg files with ?solid query with vite 7", async () => {
-    const plugin = svgSolid();
-    // @ts-expect-error - this is testing
-    plugin?.buildStart?.call(mockPlugin7Context);
-    const svgPath = resolve(__dirname, "./fixtures/solid.svg");
-    const result = await (plugin.load as Load)(svgPath + "?solid");
-    expect(result).toBeDefined();
-    expect(typeof result?.code).toBe("string");
-
-    // Check if the transformed code includes Solid imports
-    expect(result?.code).toContain("import { createElement } from");
-
-    // Check if the transformed code includes Solid imports
-    expect(result?.code).toContain("import { merge } from");
-
-    // Check if the transformed code creates a component
-    expect(result?.code).toContain("export default function SVGComponent");
+    expect(result?.code).toContain("export default (props = {})");
 
     // Check if the component handles props
     expect(result?.code).toContain("props = {}");

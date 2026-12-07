@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-07
+
+### Changed
+
+- Updated dependencies: `solid-js` `^2.0.4` → `^2.0.5`, `@solidjs/web` `^2.0.4` → `^2.0.5`, `@thednp/domparser` `^0.2.0` → `^0.2.1`.
+- `createFilter` and `transformWithOxc` are now imported statically from `vite`; `vite` moved from `peerDependencies` to `dependencies` (catalog version) since the plugin imports it at runtime.
+- Peer ranges relaxed: `solid-js` and `@solidjs/web` `^2.0.4` → `^2.0.0`.
+- `package.json#files` now ships the whole `src/` directory plus `package.json`; added `"sideEffects": false`.
+- Tests no longer mock `vite`, and the Vite 7/8 dual-path fixture (`tests/fixtures/mock.ts`) is deleted; `test.include` is pinned to `tests/**.test.ts` in `vite.config.ts`.
+
+### Removed
+
+- **Removed the Vite ≤7 esbuild fallback (breaking)**: `esbuildOptions` is gone from `VitePluginSvgSolidOptions`, and the `buildStart` + `this.meta.viteVersion` detection with the `transformWithEsbuild` path are gone from `src/index.mjs`. The plugin now always transforms with `transformWithOxc(componentCode, id, { lang: "js", sourcemap: true, ...oxcOptions })`.
+- Dropped the `@rollup/pluginutils` dependency.
+
+### Migration for consumers
+
+If you were passing `esbuildOptions`, drop it — only `oxcOptions` is forwarded now:
+
+```diff
+solidSVG({
+-  esbuildOptions: { target: "es2018" },
+  oxcOptions: { target: "esnext" },
+});
+```
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
@@ -24,8 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `pnpm-workspace.yaml` with the Vite+ catalog, `minimumReleaseAgeExclude` entries and `peerDependencyRules`, matching `tinymce-solid`.
 - GitHub workflows moved to Vite+ (`voidzero-dev/setup-vp`, `vp check` / `vp test` / `vp pm publish --provenance`); Deno setup steps removed.
 - `package.json` scripts now delegate to `vp`: `dev`, `test`, `test:watch`, `format`, `lint`, `lint:types`, `lint:code`, `fix:ts`, `prepublishOnly`.
-- Updated dependencies: `solid-js` `^2.0.4` → `^2.0.5`, `@solidjs/web` `^2.0.4` → `^2.0.5`, `@thednp/domparser` `^0.2.0` → `^0.2.1`.
-- `createFilter` now comes from `vite` instead of `@rollup/pluginutils`, and `vite` moved from `peerDependencies` to `dependencies` (catalog version) since the plugin imports it at runtime.
 
 ### Fixed
 
@@ -36,8 +60,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dropped `vite-plugin-solid` (replaced by `@solidjs/vite-plugin`) and removed `vitest.config.ts` (its responsibilities now live in `vite.config.ts`).
 - Removed Deno-based scripts (`deno fmt`, `deno lint`).
-- **Removed `esbuildOptions` (breaking)**: the `esbuildOptions` option is gone from `VitePluginSvgSolidOptions` and is no longer forwarded to the transformer. Only `oxcOptions` remains, passed to `transformWithOxc`. The Vite ≤7 compatibility path still selects `transformWithEsbuild` with a fixed `{ loader: "js", sourcemap: true }` shape — it can no longer be configured.
-- Dropped the `@rollup/pluginutils` dependency.
 
 ### Migration for consumers
 
@@ -47,15 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ```
 
 Update `tsconfig.json` `jsxImportSource` to `"@solidjs/web"` and use `@solidjs/vite-plugin`.
-
-If you were passing `esbuildOptions`, drop it — only `oxcOptions` is forwarded now:
-
-```diff
-solidSVG({
--  esbuildOptions: { target: "es2018" },
-  oxcOptions: { target: "esnext" },
-});
-```
 
 ## [0.1.1] - 2026-09-16
 
@@ -167,7 +180,9 @@ solidSVG({
 - Fast SVG parsing via [@thednp/domparser](https://github.com/thednp/domparser), codegen via `createElement` + `solid-js/web` `Dynamic`.
 - TypeScript module declaration for `*.svg?solid`.
 
-[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.1.1...HEAD
+[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/thednp/vite-solid-svg/compare/0.2.0...0.2.1
+[0.2.0]: https://github.com/thednp/vite-solid-svg/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/thednp/vite-solid-svg/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/thednp/vite-solid-svg/compare/0.0.8...0.1.0
 [0.0.8]: https://github.com/thednp/vite-solid-svg/compare/0.0.7...b385422

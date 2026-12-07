@@ -91,7 +91,6 @@ export const htmlToSolid = (input) => {
   const doc = htmlToDOM(input);
   if (!doc?.children.length) return { code: "", attributes: {} };
   const { tagName, nodeName, attributes, children } = doc.children[0];
-  // @ts-expect-error - this is mjs file, cannot cast type
   const code = DomToSolid({ tagName, nodeName, attributes, children });
 
   return { code, attributes };

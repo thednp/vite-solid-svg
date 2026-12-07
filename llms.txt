@@ -6,15 +6,17 @@
 - Repo: https://github.com/thednp/vite-solid-svg
 - License: MIT
 - Runtime deps: `solid-js`, `@solidjs/web`, `@thednp/domparser`, `@rollup/pluginutils`
-- Peer: `vite ^5 || ^6 || ^7 || ^8`, `solid-js ^2.0.4`, `@solidjs/web ^2.0.4`
+- Peer: `vite ^^8`, `solid-js ^2.0.0`, `@solidjs/web ^2.0.0`
 - Entry: `src/index.mjs` (default export `vitePluginSvgSolid`), types: `src/types.d.ts`
 - Requires a Solid 2 toolchain consumer-side (`@solidjs/vite-plugin`, `jsxImportSource: "@solidjs/web"`)
 
 ## Install
 
 ```bash
-pnpm add -D vite-solid-svg
-# npm install -D vite-solid-svg
+npm install -D vite-solid-svg
+# pnpm add -D vite-solid-svg
+# bun add -D vite-solid-svg
+# vp add -D vite-solid-svg
 ```
 
 ## Quick start

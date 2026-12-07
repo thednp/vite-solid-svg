@@ -33,6 +33,7 @@ export default defineConfig({
   test: {
     environment: "node",
     root: "./",
+    include: ["tests/**.test.ts"],
     coverage: {
       provider: "istanbul",
       reporter: ["html", "text", "lcov"],

@@ -1,6 +1,6 @@
 {
   "name": "vite-solid-svg",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Vite plugin to transform SVGs into SolidJS components",
   "keywords": [
     "plugin",
@@ -19,17 +19,16 @@
     "url": "https://github.com/thednp/vite-solid-svg"
   },
   "files": [
-    "src/index.mjs",
-    "src/createElement.mjs",
-    "src/htmlToSolid.mjs",
-    "src/global.d.ts",
-    "src/types.d.ts",
+    "src",
     "README.md",
     "AGENTS.md",
+    "CLAUDE.md",
     "llms.txt",
-    "LICENSE"
+    "LICENSE",
+    "package.json"
   ],
   "type": "module",
+  "sideEffects": false,
   "main": "src/index.mjs",
   "module": "src/index.mjs",
   "types": "src/types.d.ts",
@@ -65,8 +64,9 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@solidjs/web": "^2.0.4",
-    "solid-js": "^2.0.4",
+    "@solidjs/web": "^2.0.0",
+    "@thednp/domparser": "0.2.0",
+    "solid-js": "^2.0.0",
     "vite": "^8.0.0"
   }
 }

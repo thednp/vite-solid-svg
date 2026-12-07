@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { createFilter } from "vite";
+import { transformWithOxc, createFilter } from "vite";
 import { htmlToSolid } from "./htmlToSolid.mjs";
-
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,7 +14,6 @@ const cwd = process.cwd();
 /** @typedef {import("./types").VitePluginSvgSolidOptions} VitePluginSvgSolidOptions */
 /** @typedef {import("vite").BuildAppHook} BuildAppHook */
 /** @typedef {import("vite").ResolvedConfig} ResolvedConfig */
-/** @typedef {ThisParameterType<BuildAppHook>} PluginContext */
 
 /**
  * Compiles SVGs to Solid component code
@@ -28,11 +26,10 @@ function transformSvgToSolid(svgCode) {
 
   // Wrap the converted code in a component
   const componentCode = `
- import { createElement } from "@createElement";
- import { merge } from "solid-js";
+import { createElement } from "@createElement";
+import { merge } from "solid-js";
 
-
-export default function SVGComponent(props = {}) {
+export default (props = {}) => {
 	return ${solidCode.code};
 };
 `.trim();
@@ -47,15 +44,11 @@ export default function vitePluginSvgSolid(options = {}) {
   const postfixRE = /[?#].*$/s;
   /** @type {ResolvedConfig} */
   let config;
-  let isOxc = true;
 
   return {
     name: "solid-svg",
     enforce: "pre",
-    buildStart() {
-      const { viteVersion } = this.meta;
-      isOxc = Number(viteVersion[0]) >= 8;
-    },
+
     // istanbul ignore next - impossible to test outside of vite runtime
     configResolved(cfg) {
       config = cfg;
@@ -85,29 +78,23 @@ export default function vitePluginSvgSolid(options = {}) {
         // Transform SVG to Solid component
         const componentCode = transformSvgToSolid(svgCode);
 
-        // Transform component to ESM
-        const vite = await import("vite");
-
-        const transformer = isOxc ? "transformWithOxc" : "transformWithEsbuild";
-        const langProp = isOxc ? "lang" : "loader";
-        // const mapProp = isOxc ? "source_map" : "sourcemap";
-        const options = oxcOptions || {};
-
-        // Transform the component code using esbuild/oxc
-        const result = await vite[transformer](componentCode, id, {
-          [langProp]: "js",
+        // Transform the component code using oxc.
+        // `htmlToSolid` emits plain createElement() calls — never JSX — so "js"
+        // is the correct lang. Output is byte-identical to "jsx" for this input;
+        // the reason for "js" is that it rejects JSX loudly if codegen ever
+        // regresses, instead of silently letting it through.
+        // Keep sourcemaps on: Vite's dev server inlines a sourcemap into every
+        // JS module regardless, and its high-resolution fallback map is larger
+        // than the one oxc generates here. Production is unaffected
+        // (build.sourcemap defaults to false).
+        // Note `oxcOptions` can still override `lang`/`sourcemap`.
+        const { code, map } = await transformWithOxc(componentCode, id, {
+          lang: "js",
           sourcemap: true,
-          ...options,
+          ...oxcOptions,
         });
 
-        return {
-          code: result.code,
-          map: result.map
-            ? typeof result.map === "string"
-              ? JSON.parse(result.map)
-              : result.map
-            : /* istanbul ignore next @preserve */ null,
-        };
+        return { code, map };
       }
       return null;
     },
