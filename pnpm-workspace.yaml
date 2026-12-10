@@ -1,12 +1,13 @@
 packages:
   - "."
+  - "demo"
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vitest: 5.1.2
   "@vitest/coverage-istanbul": 5.1.2
   vite-plus: 1.9.0
 minimumReleaseAgeExclude:
-  - "@thednp/domparser@0.2.0 || 0.2.1"
+  - "@thednp/domparser@0.3.0 || 0.3.2"
   - "@voidzero-dev/vite-plus-core@8.4.0"
   - "@voidzero-dev/vite-plus-darwin-arm64@1.9.0"
   - "@voidzero-dev/vite-plus-darwin-x64@1.9.0"

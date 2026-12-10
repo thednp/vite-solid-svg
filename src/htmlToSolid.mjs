@@ -1,4 +1,4 @@
-import { Parser } from "@thednp/domparser/parser";
+import { parseSvg } from "./svgParser.mjs";
 
 /** @typedef {typeof import("./types").DomToSolid} DomToSolid */
 /** @typedef {typeof import("./types").htmlToDOM} htmlToDOM */
@@ -9,10 +9,11 @@ import { Parser } from "@thednp/domparser/parser";
 
 /**
  * Returns the key as-is if it is a valid identifier,
- * otherwise returns it enclosed in quotes.
+ * otherwise returns it JSON escaped.
  * @type {typeof import('./types').quoteText}
  */
-export const quoteText = (key) => (/^[a-zA-Z_$][a-zA-Z_$0-9]*$/.test(key) ? key : `"${key}"`);
+export const quoteText = (key) =>
+  /^[a-zA-Z_$][a-zA-Z_$0-9]*$/.test(key) ? key : JSON.stringify(key);
 
 /**
  * Returns the Solid value as a quoted string literal.
@@ -27,57 +28,71 @@ export const solidValue = (val) => {
  *
  * @type {htmlToDOM}
  */
-const htmlToDOM = (input) => {
-  if (!input) return { nodeName: "#document", children: [] };
+export const htmlToDOM = (input) => {
+  if (input === undefined || input === null) return { nodeName: "#document", children: [] };
   if (typeof input !== "string") throw new TypeError("input must be a string");
-  return Parser().parseFromString(input).root;
+  return parseSvg(input).root;
+};
+
+/**
+ * Finds the root element of a parsed document.
+ *
+ * Text, comments and processing instructions (e.g. `<?xml ... ?>`) can
+ * precede the root element, they are not part of the component.
+ *
+ * @param {ReturnType<htmlToDOM>} doc
+ * @returns {ChildLike | undefined}
+ */
+const findRoot = (doc) => {
+  for (const child of doc.children) {
+    if (!child.tagName || child.tagName.startsWith("?")) continue;
+    return child;
+  }
+  return undefined;
 };
 
 /**
  * Converts a `DOMNode` to a Solid code string
  * @type {DomToSolid}
  */
-const DomToSolid = (input, depth = 0) => {
+export const DomToSolid = (input, depth = 0) => {
   const { tagName, nodeName, attributes, children, nodeValue } = input;
-  const isText = nodeName === "#text";
+  // text nodes are string literals, comments are not rendered
+  if (nodeName === "#text" || nodeName === "#cdata") {
+    return nodeValue ? JSON.stringify(nodeValue) : "";
+  }
+  if (!tagName || tagName.startsWith("?")) return "";
+
   const firstChildIsText = children?.[0]?.nodeName === "#text";
   const attributeEntries = Object.entries(attributes || {});
-  const spaces = "  ".repeat(depth); // Calculate spaces based on depth
-  let output = isText ? "" : spaces + `createElement("${tagName}", `;
+  const spaces = "  ".repeat(depth);
+  let output = spaces + `createElement("${tagName}", `;
 
   const attrs = attributeEntries.length
     ? attributeEntries.map(([key, value]) => `${quoteText(key)}: ${solidValue(value)}`).join(", ")
     : "";
-  output += !isText ? (depth === 0 ? `merge({${attrs}}, props)` : `{${attrs}}`) : "";
+  output += depth === 0 ? `merge({${attrs}}, props)` : `{${attrs}}`;
 
-  output += !isText && children?.length ? "," : "";
-
+  const childCodes = [];
   if (children?.length) {
-    const childrenHTML = children
-      // Increase depth for children
-      .map(
-        (child) =>
-          (firstChildIsText
-            ? attributeEntries.length
-              ? " "
-              : ""
-            : // @ts-expect-error - this is mjs file, cannot enforce type
-              "\n" + "  ".repeat(depth + 1)) + DomToSolid(child, depth + 1),
-      )
-      .join(",");
-    output += childrenHTML;
+    for (const child of children) {
+      const childCode = DomToSolid(child, depth + 1);
+      if (!childCode) continue;
+      const prefix = firstChildIsText
+        ? attributeEntries.length
+          ? " "
+          : ""
+        : "\n" + "  ".repeat(depth + 1);
+      childCodes.push(prefix + childCode);
+    }
   }
-  if (nodeValue) {
-    // Escape template literal special chars so the generated code is valid
-    const text = nodeValue.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
-    output += `\`${text}\``;
+
+  if (childCodes.length) {
+    output += "," + childCodes.join(",");
+    output += !firstChildIsText ? "\n" + "  ".repeat(depth + 1) + ")" : ")";
+  } else {
+    output += ")";
   }
-  // Adjust newline for closing bracket
-  output += isText
-    ? ""
-    : children?.length && !firstChildIsText
-      ? "\n" + "  ".repeat(depth + 1) + ")"
-      : ")";
 
   return output;
 };
@@ -89,8 +104,9 @@ const DomToSolid = (input, depth = 0) => {
  */
 export const htmlToSolid = (input) => {
   const doc = htmlToDOM(input);
-  if (!doc?.children.length) return { code: "", attributes: {} };
-  const { tagName, nodeName, attributes, children } = doc.children[0];
+  const rootNode = findRoot(doc);
+  if (!rootNode) return { code: "", attributes: {} };
+  const { tagName, nodeName, attributes, children } = rootNode;
   const code = DomToSolid({ tagName, nodeName, attributes, children });
 
   return { code, attributes };

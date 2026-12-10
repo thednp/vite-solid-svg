@@ -19,6 +19,7 @@ Why this one? It's 3x faster than any SVGO powered plugin. Check the [React](htt
 
 ## Requirements
 
+- `vite` `^8.0.0` (peer dependency, provided by your project)
 - `solid-js` `^2.0.x` and `@solidjs/web` `^2.0.x`
 - A Solid 2 build toolchain, e.g. [`@solidjs/vite-plugin`](https://www.npmjs.com/package/@solidjs/vite-plugin)
 - `jsxImportSource` set to `"@solidjs/web"` in your `tsconfig.json`
@@ -121,13 +122,33 @@ factory, so no `<Dynamic />` wrapper or extra prop round-trips are involved:
 import { createElement } from "@createElement";
 import { merge } from "solid-js";
 
-export default function SVGComponent(props = {}) {
+export default (props = {}) => {
   return createElement("svg", merge({ viewBox: "...", ... }, props), /* children */);
-}
+};
 ```
 
 Root-level SVG attributes become defaults and **your props win**, thanks to
 `merge(defaults, props)`.
+
+### SVG parsing
+
+Parsing is backed by [`@thednp/domparser`](https://github.com/thednp/domparser)
+through a small adapter (`src/svgParser.mjs`) that enables entity decoding and
+normalizes the tree: XML entities are decoded in attribute values and text,
+comments, doctypes and processing instructions are ignored (the first element
+is always the component root), CDATA sections are kept as literal text, and
+`script`/`style` content is raw text.
+
+**Known limitation** - The upstream parser lists the SVG shape elements
+(`path`, `circle`, `use`, …) as self-closing, so the children of a shape
+element (e.g. a `<title>` inside a `<path>`) are rendered as siblings instead
+of children. Elements written self-closed (`<path … />`), which is the norm
+for icons, are unaffected.
+
+**Note on security** - The plugin does not sanitize the markup: a `<script>`
+element or a `javascript:` URL in an SVG file is compiled into the component
+as is and will behave like native markup once rendered. Only transform SVG
+files you trust, never untrusted uploads.
 
 ### Migrating from Solid 1
 

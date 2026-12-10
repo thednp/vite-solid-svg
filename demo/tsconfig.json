@@ -1,5 +1,11 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["./**/*", "../vite.config.ts"],
+  "compilerOptions": {
+    // The demo imports the plugin source (`../src/index.mjs`) from its vite
+    // config; plugin internals are type-owned by the root package
+    // (`src/types.d.ts` + oxlint type-aware), not re-checked here.
+    "checkJs": false
+  },
+  "include": ["./**/*"],
   "exclude": ["node_modules", "dist"]
 }

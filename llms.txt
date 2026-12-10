@@ -5,8 +5,8 @@
 - Package: `vite-solid-svg`
 - Repo: https://github.com/thednp/vite-solid-svg
 - License: MIT
-- Runtime deps: `solid-js`, `@solidjs/web`, `@thednp/domparser`, `@rollup/pluginutils`
-- Peer: `vite ^^8`, `solid-js ^2.0.0`, `@solidjs/web ^2.0.0`
+- Runtime deps: `solid-js`, `@solidjs/web`, `@thednp/domparser` ^0.3.2 (via the `src/svgParser.mjs` adapter, entity decoding enabled)
+- Peer: `vite ^8.0.0`, `solid-js ^2.0.0`, `@solidjs/web ^2.0.0`, `@thednp/domparser ^0.3.2`
 - Entry: `src/index.mjs` (default export `vitePluginSvgSolid`), types: `src/types.d.ts`
 - Requires a Solid 2 toolchain consumer-side (`@solidjs/vite-plugin`, `jsxImportSource: "@solidjs/web"`)
 
@@ -56,13 +56,12 @@ import solidSVG from "vite-solid-svg";
 solidSVG({
   include?: string | RegExp | (string | RegExp)[]; // default ["**/*.svg?solid"]
   exclude?: string | RegExp | (string | RegExp)[];
-  oxcOptions?: OxcOptions;            // Vite 8+, passed to transformWithOxc
-  esbuildOptions?: EsbuildTransformOptions; // deprecated, Vite ≤7, passed to transformWithEsbuild
+  oxcOptions?: OxcOptions;            // passed to transformWithOxc
 })
 ```
 
 - Plugin: `{ name: "solid-svg", enforce: "pre" }`. `load(id)` handles filtered IDs, strips `?query/#hash`, resolves against `viteConfig.publicDir` when applicable, and returns `{ code, map }` with sourcemap.
-- Vite 8+ uses `transformWithOxc({ lang: "js", sourcemap: true, ...oxcOptions })`; Vite ≤7 (detected in `buildStart` via `this.meta.viteVersion`) uses `transformWithEsbuild({ loader: "js", sourcemap: true, ...esbuildOptions })`.
+- Transforms with `transformWithOxc({ lang: "js", sourcemap: true, ...oxcOptions })` (Vite 8+; `vite` is a peer dependency).
 - `config()` aliases `@createElement` → `src/createElement.mjs`.
 - Generated module shape:
 
@@ -70,9 +69,9 @@ solidSVG({
 import { createElement } from "@createElement";
 import { merge } from "solid-js";
 
-export default function SVGComponent(props = {}) {
+export default (props = {}) => {
   return createElement("svg", merge({ viewBox: "...", ... }, props), /* children */);
-}
+};
 ```
 
 - Root SVG attributes become defaults; **user props win** via `merge(defaults, props)` (fix for issue #2). Child elements use plain `{...attrs}`.
@@ -82,7 +81,7 @@ export default function SVGComponent(props = {}) {
 
 - `htmlToSolid(input: string): { code: string; attributes: Record<...> }` — SVG string → `createElement(...)` code string. Empty/invalid input → `{ code: "", attributes: {} }`; non-string throws `TypeError("input must be a string")`.
 - `DomToSolid(node, depth?)` — DOM node → code string.
-- `htmlToDOM(input)` — string → parsed root via `@thednp/domparser`.
+- `htmlToDOM(input)` — string → parsed root via the `src/svgParser.mjs` adapter over `@thednp/domparser` (entities decoded, CDATA recovered, processing instructions flattened). `parseSvg(input)` returns the full parse result.
 - `createElement(tag, props, ...children)` (`src/createElement.mjs`) — memoized `dynamic(tag, { static: true })` + `createComponent`, single `merge()` of props and children.
 
 ## Solid 2 notes

@@ -5,12 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.2.2] - 2026-12-10
+
+### Changed
+
+- Parsing now goes through `src/svgParser.mjs`, a thin adapter over `@thednp/domparser` (^0.3.2) with `decodeEntities: true`: XML entities are decoded in attribute values and text, CDATA sections are recovered as literal text, and processing instructions are flattened to leaf nodes. Known upstream limitation: SVG shape elements are treated as self-closing, so children of a shape element become siblings.
+- Updated dependencies: `@thednp/domparser` `^0.2.1` → `^0.3.2` (dependency and peer dependency).
+- The demo is now its own private workspace package (`demo/package.json`, registered in `pnpm-workspace.yaml`) with its own `vite.config.ts` and dependencies (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `vite`), served via `vp dev demo`. The root package no longer depends on `@solidjs/vite-plugin`, and the root `vite.config.ts` is test/lint-only.
+
+### Fixed
+
+- Fixed invalid JavaScript generated for text nodes containing backticks, `${` or backslashes (text is now emitted as a JSON string literal), and for attribute keys containing quotes (keys are JSON escaped).
+- Fixed comments and processing instructions generating `createElement("undefined", …)`; they are now skipped, and a nested processing instruction no longer swallows its following siblings.
+- Fixed the component root when an XML declaration or leading text precedes the root element.
+- Fixed a falsy non-string input (e.g. `0`, `false`) returning an empty result instead of throwing a `TypeError`.
+- Fixed root-absolute ids pointing outside the working directory being resolved against `publicDir`; files are now read from disk first, with `publicDir` only as a fallback.
+- The converter helpers declared in `src/types.d.ts` are now re-exported from the package entry point, matching the shipped types.
+
 ## [0.2.1] - 2026-12-07
 
 ### Changed
 
 - Updated dependencies: `solid-js` `^2.0.4` → `^2.0.5`, `@solidjs/web` `^2.0.4` → `^2.0.5`, `@thednp/domparser` `^0.2.0` → `^0.2.1`.
-- `createFilter` and `transformWithOxc` are now imported statically from `vite`; `vite` moved from `peerDependencies` to `dependencies` (catalog version) since the plugin imports it at runtime.
+- `createFilter` and `transformWithOxc` are now imported statically from `vite`; `vite` is a peer dependency (`^8.0.0`) satisfied by the consumer's own install, and a `devDependency` (catalog version) here for local development and tests.
 - Peer ranges relaxed: `solid-js` and `@solidjs/web` `^2.0.4` → `^2.0.0`.
 - `package.json#files` now ships the whole `src/` directory plus `package.json`; added `"sideEffects": false`.
 - Tests no longer mock `vite`, and the Vite 7/8 dual-path fixture (`tests/fixtures/mock.ts`) is deleted; `test.include` is pinned to `tests/**.test.ts` in `vite.config.ts`.
@@ -180,7 +199,8 @@ Update `tsconfig.json` `jsxImportSource` to `"@solidjs/web"` and use `@solidjs/v
 - Fast SVG parsing via [@thednp/domparser](https://github.com/thednp/domparser), codegen via `createElement` + `solid-js/web` `Dynamic`.
 - TypeScript module declaration for `*.svg?solid`.
 
-[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.2.1...HEAD
+[Unreleased]: https://github.com/thednp/vite-solid-svg/compare/0.2.2...HEAD
+[0.2.2]: https://github.com/thednp/vite-solid-svg/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/thednp/vite-solid-svg/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/thednp/vite-solid-svg/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/thednp/vite-solid-svg/compare/0.1.0...0.1.1

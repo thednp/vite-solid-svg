@@ -1,6 +1,4 @@
 import { defineConfig } from "vite-plus";
-import solid from "@solidjs/vite-plugin";
-import svg from "./src/index.mjs";
 
 export default defineConfig({
   staged: {
@@ -10,25 +8,19 @@ export default defineConfig({
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    // `demo/` is its own workspace package with its own config and tsconfig;
+    // it is type-checked via `tsc -p demo/tsconfig.json` (see lint:types).
+    ignorePatterns: ["demo/**"],
     options: { typeAware: true, typeCheck: true },
   },
-  root: "./demo",
-  base: "./",
   // The suite runs in Node without a DOM: the Solid runtime must resolve to its
-  // server build so `createElement` renders markup strings.
-  // `test.environment: "node"` is also load-bearing — without it the Solid
-  // plugin's `configEnvironment` hook injects a "browser" condition in test
-  // mode, which wins over "node" (exports key order) and loads `web.dev.js`.
-  // `environments.client` keeps the browser build for `vp dev`.
+  // server build so `createElement` renders markup strings. `test.environment:
+  // "node"` is also load-bearing — without it the Solid plugin's
+  // `configEnvironment` hook injects a "browser" condition in test mode, which
+  // wins over "node" (exports key order) and loads `web.dev.js`. The browser
+  // build for the demo is pinned in `demo/vite.config.ts` instead.
   resolve: {
     conditions: ["node", "development", "import"],
-  },
-  environments: {
-    client: {
-      resolve: {
-        conditions: ["browser", "development", "import"],
-      },
-    },
   },
   test: {
     environment: "node",
@@ -38,19 +30,12 @@ export default defineConfig({
       provider: "istanbul",
       reporter: ["html", "text", "lcov"],
       enabled: true,
-      include: ["src/index.mjs", "src/createElement.mjs", "src/htmlToSolid.mjs"],
+      include: [
+        "src/index.mjs",
+        "src/createElement.mjs",
+        "src/htmlToSolid.mjs",
+        "src/svgParser.mjs",
+      ],
     },
-  },
-  plugins: [
-    solid(),
-    svg({
-      include: ["**/*.svg?solid"],
-    }),
-  ],
-  server: {
-    port: 4000,
-  },
-  build: {
-    target: "esnext",
   },
 });

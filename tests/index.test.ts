@@ -7,7 +7,7 @@ import type { VitePluginSvgSolidOptions } from "../src/types";
 // import plugin
 import svgSolid from "../src/index.mjs";
 
-import { htmlToSolid } from "../src/htmlToSolid.mjs";
+import { DomToSolid, htmlToSolid } from "../src/htmlToSolid.mjs";
 import { createElement } from "../src/createElement.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -66,6 +66,20 @@ describe("vite-solid-svg", () => {
     expect(result).toBeNull();
   });
 
+  it("should resolve root absolute ids against the public directory", async () => {
+    const plugin = svgSolid();
+    // @ts-expect-error - `configResolved` is a vite hook
+    plugin.configResolved?.({ publicDir: resolve(__dirname, "./fixtures") });
+    const result = await (plugin.load as Load)?.("/solid.svg?solid");
+    expect(result?.code).toContain("viewBox");
+  });
+
+  it("should throw when the svg file cannot be found", async () => {
+    const plugin = svgSolid();
+    await expect((plugin.load as Load)?.("/missing.svg?solid")).rejects.toThrow(/ENOENT/);
+    await expect((plugin.load as Load)?.("missing.svg?solid")).rejects.toThrow(/ENOENT/);
+  });
+
   it("should work with aria and data attributes", () => {
     // a set of tests to add full coverage
     const html = `
@@ -97,8 +111,65 @@ describe("vite-solid-svg", () => {
 
   it("should escape text content so generated code stays valid", () => {
     const { code } = htmlToSolid('<svg viewBox="0 0 10 10"><text>`tick` ${evil} a\\b</text></svg>');
-    expect(code).toContain("\\`tick\\` \\${evil} a\\\\b");
+    // text nodes are JSON string literals now, no template interpolation
+    expect(code).toContain('"`tick` ${evil} a\\\\b"');
     expect(() => new vm.Script(code)).not.toThrow();
+  });
+
+  it("should decode entities in attributes and text", () => {
+    const { code, attributes } = htmlToSolid(
+      '<svg data-a="a&amp;b"><text>x &#8212; y</text></svg>',
+    );
+    expect(attributes?.["data-a"]).toBe("a&b");
+    expect(code).toContain("x — y");
+  });
+
+  it("should render CDATA sections as literal text", () => {
+    const { code } = htmlToSolid("<svg><text><![CDATA[a < b & c]]></text></svg>");
+    expect(code).toContain('"a < b & c"');
+    expect(code).not.toContain("undefined");
+  });
+
+  it("should skip comments and processing instructions", () => {
+    const { code } = htmlToSolid('<?xml version="1.0"?><svg><!-- note --><path d="M0 0"/></svg>');
+    expect(code).toContain('createElement("path"');
+    expect(code).not.toContain("undefined");
+    expect(code).not.toContain("?xml");
+  });
+
+  it("should keep siblings after a nested processing instruction", () => {
+    const { code } = htmlToSolid('<svg><?php echo 1 ?><path d="M0 0"/></svg>');
+    expect(code).toContain('createElement("path"');
+  });
+
+  it("should throw for falsy non-string input", () => {
+    for (const input of [0, false]) {
+      try {
+        // @ts-expect-error - we need to test these cases
+        htmlToSolid(input);
+        expect.unreachable("should throw");
+      } catch (er: unknown) {
+        expect(er).toBeInstanceOf(TypeError);
+      }
+    }
+  });
+
+  it("should handle node inputs without attributes or text value", () => {
+    expect(DomToSolid({ tagName: "g", nodeName: "G", children: [] } as never)).toBe(
+      'createElement("g", merge({}, props))',
+    );
+    expect(DomToSolid({ nodeName: "#text", nodeValue: "" } as never)).toBe("");
+    expect(DomToSolid({ nodeName: "#cdata", nodeValue: "x" } as never)).toBe('"x"');
+  });
+
+  it("should re-export the converter helpers from the package entry", async () => {
+    const entry = await import("../src/index.mjs");
+    expect(typeof entry.htmlToSolid).toBe("function");
+    expect(typeof entry.htmlToDOM).toBe("function");
+    expect(typeof entry.DomToSolid).toBe("function");
+    expect(typeof entry.quoteText).toBe("function");
+    expect(typeof entry.parseSvg).toBe("function");
+    expect(entry.htmlToSolid).toBe(htmlToSolid);
   });
 
   it("should handle invalid markup", () => {
